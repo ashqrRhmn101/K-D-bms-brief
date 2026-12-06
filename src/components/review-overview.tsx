@@ -34,7 +34,7 @@ export function ReviewOverview() {
           <span className="hero-tag"><i />{t("SPRINT 0", "স্প্রিন্ট ০")}<b />{t("PLANNING & SETUP", "পরিকল্পনা ও সেটআপ")}</span>
           <h1 id="overview-title">{t("Architecture Review", "আর্কিটেকচার রিভিউ")}</h1>
           <p>{t("Review the requirements, data model, and security plan for the Khalid’s Dreams Business Management System.", "Khalid’s Dreams Business Management System-এর চাহিদা, ডেটা মডেল ও নিরাপত্তা পরিকল্পনা পর্যালোচনা করুন।")}</p>
-          <Link className="hero-button" href={`/${nextDocument?.id ?? "decisions"}`}>
+          <Link className="hero-button" href={`/planning/${nextDocument?.id ?? "decisions"}`}>
             {reviewed.length === documents.length ? t("Review decisions", "সিদ্ধান্তগুলো দেখুন") : reviewed.length ? t("Continue review", "রিভিউ চালিয়ে যান") : t("Start review", "রিভিউ শুরু করুন")}<ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
           </Link>
         </div>
@@ -65,7 +65,7 @@ export function ReviewOverview() {
           {documents.map((item, index) => {
             const done = reviewed.includes(item.id);
             return (
-              <Link key={item.id} className="document-card" href={`/${item.id}`}>
+              <Link key={item.id} className="document-card" href={`/planning/${item.id}`}>
                 <div className="document-card-top">
                   <span className={`doc-icon tone-${item.tone}`}><DocumentIcon id={item.id} /></span>
                   {done ? <span className="doc-reviewed" title={t("Reviewed", "রিভিউ হয়েছে")}><Check size={14} strokeWidth={2.4} aria-label={t("Reviewed", "রিভিউ হয়েছে")} /></span> : <span className="doc-number">{documentNumber(index)}</span>}

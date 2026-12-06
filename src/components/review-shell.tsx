@@ -42,7 +42,7 @@ function parseProgress(payload: ProgressPayload): DocumentId[] {
 export function ReviewShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const active = documents.find((item) => pathname === `/${item.id}`);
+  const active = documents.find((item) => pathname === `/planning/${item.id}`);
   const [language, setLanguage] = useState<Language>("en");
   const t: Translator = (en, bn) => language === "en" ? en : bn;
   const [collapsed, setCollapsed] = useState(false);
@@ -211,14 +211,14 @@ export function ReviewShell({ children }: { children: ReactNode }) {
         {mobileOpen && <button className="mobile-shade" onClick={() => closeMobile(true)} tabIndex={-1} aria-label={t("Close navigation", "নেভিগেশন বন্ধ করুন")} />}
         <aside className="sidebar" id="workspace-navigation" ref={mobilePanel} inert={compact && !mobileOpen} aria-label={t("Workspace navigation", "ওয়ার্কস্পেস নেভিগেশন")}>
           <button ref={mobileCloseButton} className="icon-button mobile-close" aria-label={t("Close navigation", "নেভিগেশন বন্ধ করুন")} onClick={() => closeMobile(true)}><X size={20} /></button>
-          <Link href="/" className="brand" aria-label="Khalid’s Dreams" onClick={() => closeMobile()}>
+          <Link href="/planning" className="brand" aria-label="Khalid’s Dreams" onClick={() => closeMobile()}>
             <span className="brand-mark"><Sprout size={24} strokeWidth={1.8} aria-hidden="true" /></span>
             <span className="brand-copy"><strong>Khalid’s Dreams</strong><small>{t("BUSINESS MANAGEMENT", "ব্যবসা ব্যবস্থাপনা")}</small></span>
           </Link>
 
           <nav className="sidebar-nav">
             <p className="nav-label">{t("WORKSPACE", "ওয়ার্কস্পেস")}</p>
-            <Link className={`nav-link${pathname === "/" ? " nav-active" : ""}`} href="/" aria-current={pathname === "/" ? "page" : undefined} title={t("Overview", "এক নজরে")} onClick={() => closeMobile()}>
+            <Link className={`nav-link${pathname === "/planning" ? " nav-active" : ""}`} href="/planning" aria-current={pathname === "/planning" ? "page" : undefined} title={t("Overview", "এক নজরে")} onClick={() => closeMobile()}>
               <LayoutDashboard size={18} strokeWidth={1.8} aria-hidden="true" /><span className="nav-text">{t("Overview", "এক নজরে")}</span>
             </Link>
             <p className="nav-label planning-label">{t("PLANNING", "পরিকল্পনা")}</p>
@@ -229,7 +229,7 @@ export function ReviewShell({ children }: { children: ReactNode }) {
                 item.id === "decisions" ? t(`${decisions.length} decisions remain open`, `${localNumber(decisions.length, language)}টি সিদ্ধান্ত অমীমাংসিত`) : "",
               ].filter(Boolean).join(" · ");
               return (
-                <Link key={item.id} href={`/${item.id}`} className={`nav-link${active?.id === item.id ? " nav-active" : ""}`} aria-current={active?.id === item.id ? "page" : undefined} aria-label={item.nav[language]} aria-description={description || undefined} title={item.nav[language]} onClick={() => closeMobile()}>
+                <Link key={item.id} href={`/planning/${item.id}`} className={`nav-link${active?.id === item.id ? " nav-active" : ""}`} aria-current={active?.id === item.id ? "page" : undefined} aria-label={item.nav[language]} aria-description={description || undefined} title={item.nav[language]} onClick={() => closeMobile()}>
                   <DocumentIcon id={item.id} size={18} /><span className="nav-text">{item.nav[language]}</span>
                   {item.id === "decisions" ? <span className="nav-count" aria-hidden="true">{localNumber(decisions.length, language)}</span> : done ? <Check className="nav-check" size={14} aria-hidden="true" /> : null}
                 </Link>
@@ -254,7 +254,7 @@ export function ReviewShell({ children }: { children: ReactNode }) {
             <div className="topbar-inner">
               <div className="breadcrumb" aria-label={t("Location", "অবস্থান")}>
                 <button ref={mobileMenuButton} type="button" className="icon-button mobile-menu-trigger" aria-label={t("Open navigation", "নেভিগেশন খুলুন")} aria-expanded={mobileOpen} aria-controls="workspace-navigation" onClick={() => setMobileOpen(true)}><Menu size={21} /></button>
-                <Link href="/" className="breadcrumb-home">{t("Workspace", "ওয়ার্কস্পেস")}</Link>
+                <Link href="/planning" className="breadcrumb-home">{t("Workspace", "ওয়ার্কস্পেস")}</Link>
                 <ChevronRight className="breadcrumb-chevron" size={14} aria-hidden="true" />
                 <span className="breadcrumb-current" aria-current="page">{active?.nav[language] ?? t("Overview", "এক নজরে")}</span>
               </div>
@@ -309,7 +309,7 @@ export function ReviewShell({ children }: { children: ReactNode }) {
               } else if (event.key === "Enter") {
                 event.preventDefault();
                 searchDialog.current?.close();
-                router.push(`/${results[currentResult]?.id ?? results[0].id}`);
+                router.push(`/planning/${results[currentResult]?.id ?? results[0].id}`);
               }
             }} />
             <button className="icon-button" type="button" onClick={() => searchDialog.current?.close()} aria-label={t("Close search", "সার্চ বন্ধ করুন")}><X size={18} /></button>
@@ -317,7 +317,7 @@ export function ReviewShell({ children }: { children: ReactNode }) {
           <div className="search-results">
             <p className="search-results-label">{t("PLANNING DOCUMENTS", "পরিকল্পনার নথি")}</p>
             {results.length ? results.map((item, index) => (
-              <Link id={`search-${item.id}`} className={`search-hit${index === currentResult ? " search-hit-current" : ""}`} key={item.id} href={`/${item.id}`} onMouseEnter={() => setCurrentResult(index)} onClick={() => searchDialog.current?.close()}>
+              <Link id={`search-${item.id}`} className={`search-hit${index === currentResult ? " search-hit-current" : ""}`} key={item.id} href={`/planning/${item.id}`} onMouseEnter={() => setCurrentResult(index)} onClick={() => searchDialog.current?.close()}>
                 <span className={`doc-icon tone-${item.tone}`}><DocumentIcon id={item.id} size={17} /></span>
                 <span><strong>{item.title[language]}</strong><small>{item.summary[language]}</small></span><ChevronRight size={16} aria-hidden="true" />
               </Link>

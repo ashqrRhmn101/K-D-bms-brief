@@ -8,6 +8,6 @@ export default defineConfig({
   dialect: "postgresql",
   schema: "./src/db/schema.ts",
   out: "./drizzle",
-  schemaFilter: ["kd_planning"],
+  schemaFilter: ["kd", "kd_planning"],
   dbCredentials: { url },
 });

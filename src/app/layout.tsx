@@ -1,6 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { ReviewShell } from "@/components/review-shell";
 import "@fontsource-variable/inter";
 import "@fontsource/hind-siliguri/bengali-400.css";
 import "@fontsource/hind-siliguri/bengali-500.css";
@@ -9,16 +8,18 @@ import "@fontsource/hind-siliguri/bengali-700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Architecture Review | Khalid’s Dreams", template: "%s | Khalid’s Dreams" },
-  description: "Sprint 0 architecture review for the Khalid’s Dreams Business Management System.",
-  robots: { index: false, follow: false },
+  metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),
+  title: { default: "Khalid’s Dreams — Projects & Ventures", template: "%s | Khalid’s Dreams" },
+  description: "The approved public portfolio and private management workspace for Khalid’s Dreams agricultural projects.",
+  robots: { index: true, follow: true },
   icons: { icon: "/brand.svg" },
+  openGraph: { type: "website", siteName: "Khalid’s Dreams", images: ["/images/architecture-field.jpg"] },
+};
+
+export const viewport: Viewport = {
+  width: "device-width", initialScale: 1, themeColor: "#023926",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return (
-    <html lang="en">
-      <body><ReviewShell>{children}</ReviewShell></body>
-    </html>
-  );
+  return <html lang="bn"><body>{children}</body></html>;
 }

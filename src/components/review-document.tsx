@@ -115,7 +115,7 @@ export function ReviewDocument({ id }: { id: DocumentId }) {
   const done = reviewed.includes(id);
 
   return <article className="document-page">
-    <Link className="back-link" href="/"><ArrowLeft size={15} strokeWidth={1.85} />{t("Back to overview", "ওভারভিউতে ফিরুন")}</Link>
+    <Link className="back-link" href="/planning"><ArrowLeft size={15} strokeWidth={1.85} />{t("Back to overview", "ওভারভিউতে ফিরুন")}</Link>
     <header className="document-heading">
       <div className="document-heading-main"><span className={`doc-icon heading-icon tone-${item.tone}`}><DocumentIcon id={id} size={23} /></span><div><div className="document-kicker">{t("SPRINT 0", "স্প্রিন্ট ০")} <i /> {t("DELIVERABLE", "নথি")} {documentNumber(index)}</div><h1>{item.title[language]}</h1><p>{item.summary[language]}</p></div></div>
       <button className={`button review-mark-button ${done ? "button-outline button-done" : "button-green"}`} type="button" disabled={loading || saving} aria-pressed={done} onClick={() => void updateReview(id, !done)}>
@@ -125,6 +125,6 @@ export function ReviewDocument({ id }: { id: DocumentId }) {
     </header>
     {progressError && <Note warning>{t("Review progress could not be loaded or saved. The document is still available; try the review button again.", "রিভিউ অগ্রগতি লোড বা সংরক্ষণ হয়নি। নথিটি দেখা যাবে; রিভিউ বোতামটি আবার চেষ্টা করুন।")}</Note>}
     <View />
-    <div className="document-tail"><ReviewGate condensed />{next && <Link className="next-document" href={`/${next.id}`}><div><small>{t("NEXT DOCUMENT", "পরবর্তী নথি")}</small><strong>{next.title[language]}</strong></div><ArrowRight size={17} aria-hidden="true" /></Link>}</div>
+    <div className="document-tail"><ReviewGate condensed />{next && <Link className="next-document" href={`/planning/${next.id}`}><div><small>{t("NEXT DOCUMENT", "পরবর্তী নথি")}</small><strong>{next.title[language]}</strong></div><ArrowRight size={17} aria-hidden="true" /></Link>}</div>
   </article>;
 }
