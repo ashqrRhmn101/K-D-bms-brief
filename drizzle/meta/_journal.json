@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796555618943,
+      "tag": "0000_sprint0_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796563077970,
+      "tag": "0001_sprint1_project_portal",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796569340679,
+      "tag": "0002_categories_timeline_tasks",
+      "breakpoints": true
+    }
+  ]
+}

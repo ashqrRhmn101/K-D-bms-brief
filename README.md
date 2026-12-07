@@ -100,7 +100,6 @@ Open:
 - Healthcheck: `http://localhost:3000/api/health`
 
 **Local demo credentials (only when seeded with `.env` defaults):**
-`owner@khalidsdreams.com` / `Kd-Demo-Admin-2026!`
 
 ### Removing Demo Records Before Production
 ```bash

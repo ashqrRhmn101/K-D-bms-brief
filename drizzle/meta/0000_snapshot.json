@@ -1,0 +1,81 @@
+{
+  "id": "fb55ec4d-f6a5-43a3-a3b2-0a5323b48225",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "kd_planning.review_marks": {
+      "name": "review_marks",
+      "schema": "kd_planning",
+      "columns": {
+        "reviewer_key": {
+          "name": "reviewer_key",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "document_id": {
+          "name": "document_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reviewed_at": {
+          "name": "reviewed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "review_marks_reviewer_key_document_id_pk": {
+          "name": "review_marks_reviewer_key_document_id_pk",
+          "columns": [
+            "reviewer_key",
+            "document_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "review_session_scope": {
+          "name": "review_session_scope",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "public"
+          ],
+          "using": "reviewer_key = nullif(current_setting('kd.review_key', true), '')",
+          "withCheck": "reviewer_key = nullif(current_setting('kd.review_key', true), '')"
+        }
+      },
+      "checkConstraints": {
+        "review_key_digest": {
+          "name": "review_key_digest",
+          "value": "\"kd_planning\".\"review_marks\".\"reviewer_key\" ~ '^[0-9a-f]{64}$'"
+        },
+        "review_document_id": {
+          "name": "review_document_id",
+          "value": "\"kd_planning\".\"review_marks\".\"document_id\" in ('requirements', 'erd', 'database', 'permissions', 'security', 'decisions')"
+        }
+      },
+      "isRLSEnabled": true
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "kd_planning": "kd_planning"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
