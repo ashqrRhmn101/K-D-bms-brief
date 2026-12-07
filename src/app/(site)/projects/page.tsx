@@ -9,7 +9,10 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Projects", description: "Approved project portfolio of Khalid’s Dreams." };
 
 export default async function PublicProjectsPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
-  const [{ category }, lang, projects] = await Promise.all([searchParams, getLang(), getPublicProjects()]);
+  const [{ category }, lang, projects, settings] = await Promise.all([searchParams, getLang(), getPublicProjects(), (await import("@/lib/settings")).getSettings()]);
+  if (!settings.publicProjects) {
+    return <div className="mx-auto w-full max-w-3xl px-4 py-16 text-center sm:px-6"><h1 className="text-[24px] font-semibold text-[#172e21]">{lang === "bn" ? "প্রকল্প বিভাগটি বর্তমানে প্রাইভেট" : "Projects are currently private"}</h1><p className="mt-2 text-[13px] text-[#5c7063]">{lang === "bn" ? "অ্যাডমিন অনুমোদন করলে নির্বাচিত প্রকল্পগুলো এখানে দেখা যাবে।" : "Selected projects will appear here once enabled by the administrator."}</p></div>;
+  }
   const t = translator(lang);
   const categories = [...new Map(projects.map((project) => [project.categoryCode, lang === "bn" ? project.categoryBn : project.categoryEn])).entries()];
   const filtered = category ? projects.filter((project) => project.categoryCode === category) : projects;

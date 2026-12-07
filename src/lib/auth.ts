@@ -9,10 +9,28 @@ import { admins, loginAttempts, sessions } from "@/db/schema";
 export const SESSION_COOKIE = "kd_admin_session";
 const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64 };
 
+export function isAuthConfigured() {
+  const value = process.env.AUTH_SECRET;
+  return Boolean(value && value.length >= 32);
+}
+
 function secret() {
   const value = process.env.AUTH_SECRET;
-  if (!value || value.length < 32) throw new Error("AUTH_SECRET must be at least 32 characters");
+  if (!value || value.length < 32) throw new Error("AUTH_SECRET_MISSING");
   return value;
+}
+
+export async function isHttpsRequest() {
+  const store = await headers();
+  const proto = store.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  if (proto === "https") return true;
+  if (proto === "http") return false;
+  const origin = store.get("origin");
+  if (origin?.startsWith("https://")) return true;
+  if (origin?.startsWith("http://")) return false;
+  const host = store.get("host") ?? "";
+  if (host.startsWith("localhost") || host.startsWith("127.0.0.1")) return false;
+  return process.env.NODE_ENV === "production" && (process.env.SITE_URL ?? "").startsWith("https://");
 }
 
 export function hashPassword(password: string) {
@@ -22,11 +40,17 @@ export function hashPassword(password: string) {
 }
 
 export function verifyPassword(password: string, stored: string) {
-  const [scheme, n, r, p, salt, hash] = stored.split("$");
-  if (scheme !== "scrypt" || !salt || !hash) return false;
-  const candidate = scryptSync(password + secret(), salt, hash.length / 2, { N: Number(n), r: Number(r), p: Number(p) });
-  const expected = Buffer.from(hash, "hex");
-  return candidate.length === expected.length && timingSafeEqual(candidate, expected);
+  try {
+    const [scheme, n, r, p, salt, hash] = stored.split("$");
+    if (scheme !== "scrypt" || !salt || !hash || hash.length % 2 !== 0) return false;
+    const N = Number(n), R = Number(r), P = Number(p);
+    if (!Number.isInteger(N) || !Number.isInteger(R) || !Number.isInteger(P)) return false;
+    const candidate = scryptSync(password + secret(), salt, hash.length / 2, { N, r: R, p: P });
+    const expected = Buffer.from(hash, "hex");
+    return candidate.length === expected.length && timingSafeEqual(candidate, expected);
+  } catch {
+    return false;
+  }
 }
 
 export const tokenHash = (value: string) => createHash("sha256").update(value + secret()).digest("hex");
@@ -34,7 +58,10 @@ export const privacyHash = (value: string) => createHash("sha256").update(value.
 
 async function requestMeta() {
   const store = await headers();
-  const forwarded = store.get("x-forwarded-for")?.split(",")[0]?.trim() ?? store.get("x-real-ip") ?? "local";
+  const forwarded = store.get("cf-connecting-ip")?.trim()
+    ?? store.get("x-forwarded-for")?.split(",")[0]?.trim()
+    ?? store.get("x-real-ip")?.trim()
+    ?? "local";
   return { ipHash: privacyHash(forwarded), userAgent: (store.get("user-agent") ?? "").slice(0, 250) };
 }
 
@@ -46,7 +73,12 @@ export async function activeAdminCount() {
 export async function recentFailures(email: string) {
   const { ipHash } = await requestMeta();
   const [row] = await db.select({ count: sql<number>`count(*)::int` }).from(loginAttempts)
-    .where(and(eq(loginAttempts.emailHash, privacyHash(email)), eq(loginAttempts.ipHash, ipHash), eq(loginAttempts.succeeded, false), gt(loginAttempts.createdAt, sql`now() - interval '15 minutes'`)));
+    .where(and(
+      eq(loginAttempts.emailHash, privacyHash(email)),
+      eq(loginAttempts.ipHash, ipHash),
+      eq(loginAttempts.succeeded, false),
+      gt(loginAttempts.createdAt, sql`now() - interval '15 minutes'`),
+    ));
   return row?.count ?? 0;
 }
 
@@ -68,25 +100,33 @@ export async function createSession(adminId: string) {
   await db.insert(sessions).values({ adminId, tokenHash: tokenHash(token), csrfToken, ...meta, expiresAt });
   await db.update(admins).set({ lastLoginAt: new Date() }).where(eq(admins.id, adminId));
   await db.delete(sessions).where(sql`${sessions.expiresAt} < now() - interval '7 days'`);
-  const store = await cookies();
+  const [store, secure] = await Promise.all([cookies(), isHttpsRequest()]);
   store.set(SESSION_COOKIE, token, {
-    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production",
-    path: "/", expires: expiresAt,
+    httpOnly: true,
+    sameSite: "lax",
+    secure,
+    path: "/",
+    expires: expiresAt,
   });
 }
 
 export type AdminIdentity = { id: string; email: string; name: string; role: "owner" };
 
 export const getSession = cache(async () => {
+  if (!isAuthConfigured()) return null;
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
-  const [row] = await db.select({
-    sessionId: sessions.id, csrfToken: sessions.csrfToken, expiresAt: sessions.expiresAt,
-    id: admins.id, email: admins.email, name: admins.name, role: admins.role, isActive: admins.isActive,
-  }).from(sessions).innerJoin(admins, eq(sessions.adminId, admins.id))
-    .where(and(eq(sessions.tokenHash, tokenHash(token)), isNull(sessions.revokedAt), gt(sessions.expiresAt, new Date()))).limit(1);
-  if (!row || !row.isActive || row.role !== "owner") return null;
-  return { sessionId: row.sessionId, csrfToken: row.csrfToken, admin: { id: row.id, email: row.email, name: row.name, role: "owner" as const } };
+  try {
+    const [row] = await db.select({
+      sessionId: sessions.id, csrfToken: sessions.csrfToken, expiresAt: sessions.expiresAt,
+      id: admins.id, email: admins.email, name: admins.name, role: admins.role, isActive: admins.isActive,
+    }).from(sessions).innerJoin(admins, eq(sessions.adminId, admins.id))
+      .where(and(eq(sessions.tokenHash, tokenHash(token)), isNull(sessions.revokedAt), gt(sessions.expiresAt, new Date()))).limit(1);
+    if (!row || !row.isActive || row.role !== "owner") return null;
+    return { sessionId: row.sessionId, csrfToken: row.csrfToken, admin: { id: row.id, email: row.email, name: row.name, role: "owner" as const } };
+  } catch {
+    return null;
+  }
 });
 
 export async function requireAdmin() {
@@ -97,7 +137,9 @@ export async function requireAdmin() {
 
 export async function signOut() {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (token) await db.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.tokenHash, tokenHash(token)));
+  if (token && isAuthConfigured()) {
+    await db.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.tokenHash, tokenHash(token)));
+  }
   (await cookies()).delete(SESSION_COOKIE);
 }
 
@@ -115,10 +157,16 @@ export function assertCsrf(session: { csrfToken: string }, formData: FormData) {
 export async function requireSameOrigin() {
   const store = await headers();
   const site = store.get("sec-fetch-site");
-  if (site && site !== "same-origin") throw new Error("CSRF_REJECTED");
+  if (site && site !== "same-origin" && site !== "none") throw new Error("CSRF_REJECTED");
   const origin = store.get("origin");
-  const host = store.get("host");
-  if (origin && host && new URL(origin).host !== host) throw new Error("CSRF_REJECTED");
+  const host = store.get("x-forwarded-host")?.split(",")[0]?.trim() ?? store.get("host");
+  if (origin && host) {
+    try {
+      if (new URL(origin).host !== host) throw new Error("CSRF_REJECTED");
+    } catch {
+      throw new Error("CSRF_REJECTED");
+    }
+  }
 }
 
 export async function guardAction(formData: FormData) {

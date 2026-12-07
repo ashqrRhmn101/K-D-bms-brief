@@ -68,6 +68,7 @@ export const categories = kd.table("project_categories", {
   nameBn: text("name_bn").notNull(),
   icon: text("icon").notNull().default("sprout"),
   sortOrder: integer("sort_order").notNull().default(0),
+  isPublic: boolean("is_public").notNull().default(true),
   isActive: boolean("is_active").notNull().default(true),
 });
 
@@ -106,6 +107,7 @@ export const contacts = kd.table("contacts", {
   address: text("address"),
   district: text("district"),
   category: text("category"),
+  mapsUrl: text("maps_url"),
   visitingCardUrl: text("visiting_card_url"),
   notes: text("notes"),
   lastContactAt: timestamp("last_contact_at", { withTimezone: true }),
@@ -121,6 +123,7 @@ export const visits = kd.table("visits", {
   contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
   projectId: uuid("project_id").references(() => projects.id, { onDelete: "set null" }),
   location: text("location"),
+  mapsUrl: text("maps_url"),
   purpose: text("purpose"),
   notes: text("notes"),
   decision: text("decision"),
@@ -189,7 +192,7 @@ export const transactions = kd.table("transactions", {
   status: text("status").notNull().default("approved"),
   createdAt: stamps.createdAt,
 }, (table) => [
-  check("transactions_kind", sql`${table.kind} in ('income','expense')`),
+  check("transactions_kind", sql`${table.kind} in ('income','expense','withdrawal','loan','loan_repayment','transfer')`),
   check("transactions_amount", sql`${table.amount} > 0`),
   check("transactions_status", sql`${table.status} in ('pending','approved','reversed')`),
   index("transactions_date_idx").on(table.occurredOn),
@@ -245,6 +248,37 @@ export const publicUpdates = kd.table("public_updates", {
   publishedAt: timestamp("published_at", { withTimezone: true }),
   createdAt: stamps.createdAt,
 }, (table) => [index("public_updates_public_idx").on(table.isPublic, table.publishedAt)]);
+
+export const projectActivities = kd.table("project_activities", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  activityDate: date("activity_date").notNull(),
+  kind: text("kind").notNull().default("update"),
+  notes: text("notes"),
+  createdAt: stamps.createdAt,
+}, (table) => [
+  check("project_activities_kind", sql`${table.kind} in ('milestone','update','purchase','harvest','issue','meeting','inspection')`),
+  index("project_activities_project_idx").on(table.projectId, table.activityDate),
+]);
+
+export const tasks = kd.table("tasks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: text("title").notNull(),
+  description: text("description"),
+  projectId: uuid("project_id").references(() => projects.id, { onDelete: "set null" }),
+  contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+  priority: text("priority").notNull().default("medium"),
+  dueDate: date("due_date"),
+  status: text("status").notNull().default("open"),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  createdAt: stamps.createdAt,
+  updatedAt: stamps.updatedAt,
+}, (table) => [
+  check("tasks_priority", sql`${table.priority} in ('low','medium','high','urgent')`),
+  check("tasks_status", sql`${table.status} in ('open','in_progress','done','cancelled')`),
+  index("tasks_status_due_idx").on(table.status, table.dueDate),
+]);
 
 export const siteSettings = kd.table("site_settings", {
   key: text("key").primaryKey(),

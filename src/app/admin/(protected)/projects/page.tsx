@@ -1,10 +1,10 @@
-import { ArrowUpRight, Globe2, MapPin, Plus } from "lucide-react";
+import { ArrowUpRight, Download, Globe2, MapPin, Plus } from "lucide-react";
 import Link from "next/link";
 import { CategoryBadge } from "@/components/site/category-badge";
 import { Badge, Empty, Field, Flash, PageHeader, buttonClass, inputClass, secondaryButtonClass } from "@/components/admin/ui";
 import { CsrfField } from "@/components/admin/csrf-field";
 import { listCategories, listProjects } from "@/lib/admin-data";
-import { date, money, number } from "@/lib/format";
+import { date, money } from "@/lib/format";
 import { getLang, translator } from "@/lib/i18n";
 import { saveProject, setProjectVisibility } from "@/app/admin/actions/projects";
 
@@ -15,7 +15,9 @@ export default async function AdminProjectsPage({ searchParams }: { searchParams
   const [params, lang, projects, categories] = await Promise.all([searchParams, getLang(), listProjects(), listCategories()]);
   const t = translator(lang);
   return <>
-    <PageHeader title={t("projects")} description={lang === "bn" ? "প্রতিটি প্রকল্পের পরিচিতি, মূলধন, আয়-ব্যয় ও পাবলিক অনুমোদন আলাদাভাবে পরিচালনা করুন।" : "Manage each project’s profile, capital, results and public approval separately."} />
+    <PageHeader title={t("projects")} description={lang === "bn" ? "প্রতিটি প্রকল্পের পরিচিতি, মূলধন, আয়-ব্যয় ও পাবলিক অনুমোদন আলাদাভাবে পরিচালনা করুন।" : "Manage each project’s profile, capital, results and public approval separately."}>
+      <a href="/api/admin/export?type=projects" className={secondaryButtonClass}><Download size={13} aria-hidden="true" />CSV</a>
+    </PageHeader>
     <Flash ok={params.ok} err={params.err} />
     <details className="mb-4 rounded-xl border border-[#dce8de] bg-white">
       <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-[12.5px] font-bold text-[#245b40]"><Plus size={15} aria-hidden="true" />{lang === "bn" ? "নতুন প্রকল্প যোগ করুন" : "Add a new project"}</summary>
@@ -40,7 +42,7 @@ export default async function AdminProjectsPage({ searchParams }: { searchParams
       const net = Number(project.income) - Number(project.expense);
       return <article key={project.id} className="rounded-xl border border-[#e0e9e1] bg-white p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><CategoryBadge code={project.categoryCode}>{lang === "bn" ? project.categoryBn : project.categoryEn}</CategoryBadge><Badge status={project.status} />{project.isPublic ? <span className="inline-flex items-center gap-1 rounded-full bg-[#e9f3ec] px-2 py-0.5 text-[10px] font-bold text-[#1f6547]"><Globe2 size={10} aria-hidden="true" />{t("public")}</span> : <span className="rounded-full bg-[#f0f2f0] px-2 py-0.5 text-[10px] font-bold text-[#66796c]">{t("private")}</span>}</div>
+          <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><CategoryBadge code={project.categoryCode}>{lang === "bn" ? project.categoryBn : project.categoryEn}</CategoryBadge><Badge status={project.status} />{project.isPublic && project.categoryIsPublic ? <span className="inline-flex items-center gap-1 rounded-full bg-[#e9f3ec] px-2 py-0.5 text-[10px] font-bold text-[#1f6547]"><Globe2 size={10} aria-hidden="true" />{t("public")}</span> : project.isPublic ? <span className="rounded-full bg-[#fbf1df] px-2 py-0.5 text-[10px] font-bold text-[#8b5a18]">{lang === "bn" ? "ক্যাটাগরি লুকানো" : "Category hidden"}</span> : <span className="rounded-full bg-[#f0f2f0] px-2 py-0.5 text-[10px] font-bold text-[#66796c]">{t("private")}</span>}</div>
             <h2 className="mt-2 text-[16px] font-semibold tracking-[-.02em] text-[#1b3325]">{lang === "bn" ? project.nameBn || project.name : project.name}</h2>
             <p className="mt-0.5 text-[11px] text-[#6b7e71]"><code className="rounded bg-[#f4f7f4] px-1.5 py-0.5">{project.code}</code>{project.publicLocation ? <span className="ml-2 inline-flex items-center gap-1"><MapPin size={11} aria-hidden="true" />{project.publicLocation}</span> : null}{project.startDate ? <span className="ml-2">· {date(project.startDate, lang)}</span> : null}</p>
           </div>

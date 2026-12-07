@@ -44,10 +44,10 @@ export async function updatePassword(formData: FormData) {
     const current = String(formData.get("currentPassword") ?? "");
     const next = String(formData.get("newPassword") ?? "");
     const confirm = String(formData.get("confirmPassword") ?? "");
-    if (next !== confirm || next.length < 12 || next.length > 200) throw new Error("Password mismatch or too short");
-    if (!/[a-z]/.test(next) || !/[A-Z]/.test(next) || !/\d/.test(next) || !/[^A-Za-z0-9]/.test(next)) throw new Error("Password not strong enough");
+    if (next !== confirm) { target = "/admin/settings?err=password_mismatch"; throw new Error("Password mismatch"); }
+    if (next.length < 12 || next.length > 200 || !/[a-z]/.test(next) || !/[A-Z]/.test(next) || !/\d/.test(next) || !/[^A-Za-z0-9]/.test(next)) { target = "/admin/settings?err=password_weak"; throw new Error("Password weak"); }
     const [admin] = await db.select({ passwordHash: admins.passwordHash }).from(admins).where(eq(admins.id, session.admin.id));
-    if (!admin || !verifyPassword(current, admin.passwordHash)) throw new Error("Current password is incorrect");
+    if (!admin || !verifyPassword(current, admin.passwordHash)) { target = "/admin/settings?err=password_wrong"; throw new Error("Current password incorrect"); }
     await changeAdminPassword(session.admin.id, next);
     await audit(session.admin.id, "admin.password", "admin", session.admin.id, "Changed password and revoked all sessions");
     await signOut();

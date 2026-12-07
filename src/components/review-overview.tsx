@@ -4,7 +4,7 @@ import { ArrowRight, ArrowUpRight, Check, ClipboardCheck, Download, Files, GitBr
 import Link from "next/link";
 import { decisions, documents, documentNumber } from "@/lib/review-plan";
 import { downloadText, reviewBrief } from "@/lib/review-export";
-import { DocumentIcon, localNumber, useReview } from "./review-shell";
+import { DocumentIcon, EnsureReviewShell, localNumber, useReview } from "./review-shell";
 
 export function ReviewGate({ condensed = false }: { condensed?: boolean }) {
   const { t } = useReview();
@@ -18,6 +18,10 @@ export function ReviewGate({ condensed = false }: { condensed?: boolean }) {
 }
 
 export function ReviewOverview() {
+  return <EnsureReviewShell><ReviewOverviewInner /></EnsureReviewShell>;
+}
+
+function ReviewOverviewInner() {
   const { language, t, reviewed, notify } = useReview();
   const nextDocument = documents.find((item) => !reviewed.includes(item.id));
   const number = (value: number) => localNumber(value, language);
@@ -49,7 +53,7 @@ export function ReviewOverview() {
           <span className="stat-icon tone-teal"><ClipboardCheck size={22} strokeWidth={1.75} aria-hidden="true" /></span>
           <div className="stat-text"><strong>{number(reviewed.length)} <small>/ {number(documents.length)}</small></strong><span>{t("Documents reviewed", "রিভিউ সম্পন্ন নথি")}</span></div>
         </div>
-        <Link className="stat-card stat-link" href="/decisions">
+        <Link className="stat-card stat-link" href="/planning/decisions">
           <span className="stat-icon tone-amber"><GitBranch size={22} strokeWidth={1.75} aria-hidden="true" /></span>
           <div className="stat-text"><strong>{number(decisions.length)}</strong><span>{t("Open decisions", "অমীমাংসিত সিদ্ধান্ত")}</span></div>
           <ArrowUpRight className="stat-arrow" size={16} strokeWidth={1.8} aria-hidden="true" />

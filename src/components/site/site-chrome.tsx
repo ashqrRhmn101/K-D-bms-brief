@@ -35,7 +35,8 @@ export async function SiteHeader({ returnTo }: { returnTo: string }) {
   const links = [
     ...(settings.publicProjects ? [{ href: "/projects", label: t("projects") }] : []),
     ...(settings.publicUpdates ? [{ href: "/updates", label: t("updates") }] : []),
-    { href: "/#approach", label: lang === "bn" ? "আমাদের পথ" : "Our approach" },
+    ...(settings.publicSocial ? [{ href: "/#social", label: lang === "bn" ? "সোশ্যাল পেজ" : "Social" }] : []),
+    ...(settings.publicApproach ? [{ href: "/#approach", label: lang === "bn" ? "আমাদের পথ" : "Our approach" }] : []),
     ...(settings.publicContact ? [{ href: "/#contact", label: t("contact") }] : []),
   ];
   return (
@@ -71,7 +72,8 @@ export async function SiteFooter() {
         <div><h2 className="text-[11px] font-bold uppercase tracking-widest text-[#52705d]">{t("publicHome")}</h2><ul className="mt-3 space-y-2 text-[13px] font-medium text-[#40594a]">
           {settings.publicProjects && <li><Link href="/projects" className="hover:text-[var(--green)]">{t("projects")}</Link></li>}
           {settings.publicUpdates && <li><Link href="/updates" className="hover:text-[var(--green)]">{t("updates")}</Link></li>}
-          <li><Link href="/planning" className="hover:text-[var(--green)]">{t("planning")}</Link></li>
+          {settings.publicSocial && <li><Link href="/#social" className="hover:text-[var(--green)]">{lang === "bn" ? "সোশ্যাল পেজ" : "Social pages"}</Link></li>}
+          {settings.publicPlanning && <li><Link href="/planning" className="hover:text-[var(--green)]">{t("planning")}</Link></li>}
           <li><Link href="/admin" className="hover:text-[var(--green)]">{t("adminLogin")}</Link></li>
         </ul></div>
         <div><h2 className="text-[11px] font-bold uppercase tracking-widest text-[#52705d]">{t("contact")}</h2>{settings.publicContact && (settings.publicContactEmail || settings.publicContactPhone) ? <ul className="mt-3 space-y-2 text-[13px] text-[#40594a]">

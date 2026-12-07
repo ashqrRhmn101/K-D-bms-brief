@@ -7,7 +7,7 @@ import { databaseRules, domainIds, domains, phases, tables, type Domain } from "
 import { accessRules, categories, decisions, documents, documentNumber, laterScope, matrix, officialSources, permissions, projectStates, requirements, roles, sprints, threats, type DocumentId } from "@/lib/review-plan";
 import { ReviewDiagram } from "./review-diagram";
 import { ReviewGate } from "./review-overview";
-import { DocumentIcon, localNumber, useReview } from "./review-shell";
+import { DocumentIcon, EnsureReviewShell, localNumber, useReview } from "./review-shell";
 
 function Note({ children, warning = false }: { children: ReactNode; warning?: boolean }) {
   const Icon = warning ? CircleAlert : Info;
@@ -107,6 +107,10 @@ function DecisionsView() {
 const views = { requirements: RequirementsView, erd: ReviewDiagram, database: DatabaseView, permissions: PermissionsView, security: SecurityView, decisions: DecisionsView };
 
 export function ReviewDocument({ id }: { id: DocumentId }) {
+  return <EnsureReviewShell><ReviewDocumentInner id={id} /></EnsureReviewShell>;
+}
+
+function ReviewDocumentInner({ id }: { id: DocumentId }) {
   const { language, t, reviewed, loading, saving, progressError, updateReview } = useReview();
   const index = documents.findIndex((item) => item.id === id);
   const item = documents[index];

@@ -27,7 +27,7 @@ export default async function AdminSettingsPage({ searchParams }: { searchParams
     <PageHeader title={t("settings")} description={bn ? "আপনার অ্যাকাউন্ট, সক্রিয় সেশন, পাসওয়ার্ড এবং সম্পূর্ণ অডিট ইতিহাস।" : "Your account, active sessions, password and the full audit history."} />
     <Flash ok={params.ok} err={params.err} />
     <div className="grid gap-4 xl:grid-cols-2">
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         <Card title={bn ? "প্রোফাইল" : "Profile"} description={session.admin.email}>
           <form action={updateOwnProfile} className="flex flex-wrap items-end gap-2">
             <CsrfField /><input type="hidden" name="returnTo" value="/admin/settings" />
@@ -49,13 +49,13 @@ export default async function AdminSettingsPage({ searchParams }: { searchParams
           {sessions.length > 1 && <form action={revokeAllOtherSessions} className="mt-2"><CsrfField /><input type="hidden" name="returnTo" value="/admin/settings" /><button className={secondaryButtonClass} type="submit">{bn ? "অন্য সব সেশন বাতিল" : "Revoke all other sessions"}</button></form>}
         </Card>
       </div>
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         <Card title={bn ? "নিরাপত্তা অবস্থা" : "Security posture"}>
           <ul className="space-y-2">{posture.map((item) => <li key={item.label} className="flex items-center justify-between gap-3 border-b border-[#f0f4f0] pb-2 text-[12px] last:border-0 last:pb-0"><span className="flex items-center gap-2 text-[#3d5947]"><ShieldCheck size={14} className={item.ok ? "text-[#2b7a54]" : "text-[#b5762b]"} aria-hidden="true" />{item.label}</span><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${item.ok ? "bg-[#eaf5ec] text-[#246a48]" : "bg-[#fcf3e2] text-[#8d5d1c]"}`}>{item.value}</span></li>)}</ul>
           <p className="mt-3 rounded-lg bg-[#f6faf6] p-2.5 text-[10.5px] leading-relaxed text-[#61776a]">{bn ? "ডেটাবেস সনদ শুধু সার্ভারে থাকে; ব্রাউজারে কোনো ডাটাবেস কী বা সার্ভিস রোল পাঠানো হয় না। Cloudflare-এ WAF ও রেট লিমিটিং চালু রাখুন (README দেখুন)।" : "Database credentials stay on the server; no database key or service role is sent to the browser. Enable Cloudflare WAF and rate limiting (see README)."}</p>
         </Card>
         <Card title={bn ? "অডিট লগ (সর্বশেষ ৬০)" : "Audit log (latest 60)"} description={bn ? "কে, কখন, কী পরিবর্তন করেছেন—সংবেদনশীল মান ছাড়া।" : "Who changed what, when — without sensitive values."}>
-          {logs.length ? <div className="max-h-[420px] overflow-y-auto"><table className="w-full text-left text-[11px]"><thead className="sticky top-0 bg-white text-[9.5px] font-bold uppercase tracking-wide text-[#5e7566]"><tr><th className="py-1.5 pr-2">{bn ? "সময়" : "Time"}</th><th className="py-1.5 pr-2">{bn ? "ব্যক্তি" : "Actor"}</th><th className="py-1.5">{bn ? "বিবরণ" : "Summary"}</th></tr></thead><tbody className="divide-y divide-[#f0f4f0]">{logs.map((entry) => <tr key={entry.id}><td className="whitespace-nowrap py-1.5 pr-2 align-top text-[#718477]">{date(entry.createdAt, lang, true)}</td><td className="py-1.5 pr-2 align-top font-semibold text-[#35513f]">{entry.actor || "System"}</td><td className="py-1.5 align-top text-[#4b6353]">{entry.summary}<span className="block text-[9.5px] text-[#869688]">{entry.action}</span></td></tr>)}</tbody></table></div> : <Empty>{bn ? "এখনো কোনো অডিট নেই।" : "No audit entries yet."}</Empty>}
+          {logs.length ? <div className="max-h-[420px] overflow-auto"><table className="w-full min-w-[360px] text-left text-[11px]"><thead className="sticky top-0 bg-white text-[9.5px] font-bold uppercase tracking-wide text-[#5e7566]"><tr><th className="py-1.5 pr-2">{bn ? "সময়" : "Time"}</th><th className="py-1.5 pr-2">{bn ? "ব্যক্তি" : "Actor"}</th><th className="py-1.5">{bn ? "বিবরণ" : "Summary"}</th></tr></thead><tbody className="divide-y divide-[#f0f4f0]">{logs.map((entry) => <tr key={entry.id}><td className="whitespace-nowrap py-1.5 pr-2 align-top text-[#718477]">{date(entry.createdAt, lang, true)}</td><td className="py-1.5 pr-2 align-top font-semibold text-[#35513f]">{entry.actor || "System"}</td><td className="py-1.5 align-top text-[#4b6353]">{entry.summary}<span className="block text-[9.5px] text-[#869688]">{entry.action}</span></td></tr>)}</tbody></table></div> : <Empty>{bn ? "এখনো কোনো অডিট নেই।" : "No audit entries yet."}</Empty>}
         </Card>
       </div>
     </div>

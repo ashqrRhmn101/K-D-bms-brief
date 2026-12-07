@@ -8,7 +8,10 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Updates", description: "Administrator-approved project updates from Khalid’s Dreams." };
 
 export default async function PublicUpdatesPage() {
-  const [lang, updates] = await Promise.all([getLang(), getPublicUpdates(30)]);
+  const [lang, updates, settings] = await Promise.all([getLang(), getPublicUpdates(30), (await import("@/lib/settings")).getSettings()]);
+  if (!settings.publicUpdates) {
+    return <div className="mx-auto w-full max-w-3xl px-4 py-16 text-center sm:px-6"><h1 className="text-[24px] font-semibold text-[#172e21]">{lang === "bn" ? "আপডেট বিভাগটি বর্তমানে প্রাইভেট" : "Updates are currently private"}</h1><p className="mt-2 text-[13px] text-[#5c7063]">{lang === "bn" ? "অ্যাডমিন অনুমোদন করলে প্রকাশিত আপডেটগুলো এখানে দেখা যাবে।" : "Published updates will appear here once enabled by the administrator."}</p></div>;
+  }
   return <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
     <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#4d7a5f]">{lang === "bn" ? "প্রকাশিত রেকর্ড" : "Published record"}</p>
     <h1 className="mt-1.5 text-[30px] font-[Inter_Variable] font-semibold tracking-[-.04em] text-[#172e21] sm:text-[38px]">{lang === "bn" ? "প্রকল্পের আপডেট" : "Project updates"}</h1>

@@ -22,12 +22,21 @@ const client = new Client({ connectionString: url });
 await client.connect();
 try {
   await client.query("BEGIN");
+  const resetPassword = process.env.RESET_ADMIN_PASSWORD === "true";
   const admin = await client.query(
-    `INSERT INTO kd.admins (email, name, password_hash, role) VALUES ($1, $2, $3, 'owner')
-     ON CONFLICT DO NOTHING RETURNING id`,
+    resetPassword
+      ? `INSERT INTO kd.admins (email, name, password_hash, role) VALUES ($1, $2, $3, 'owner')
+         ON CONFLICT ((lower(email))) DO UPDATE SET password_hash = excluded.password_hash, password_changed_at = now(), is_active = true RETURNING id`
+      : `INSERT INTO kd.admins (email, name, password_hash, role) VALUES ($1, $2, $3, 'owner')
+         ON CONFLICT DO NOTHING RETURNING id`,
     [email, "Khalid’s Dreams Owner", hashPassword(password)],
   );
-  console.log(admin.rowCount ? `Created owner account ${email}` : `Owner account ${email} already exists (password unchanged)`);
+  if (resetPassword) {
+    await client.query(`UPDATE kd.sessions SET revoked_at = now() WHERE revoked_at IS NULL`);
+    console.log(`Owner account ${email} password updated and existing sessions revoked.`);
+  } else {
+    console.log(admin.rowCount ? `Created owner account ${email}` : `Owner account ${email} already exists (password unchanged)`);
+  }
 
   const categories = [
     ["rice", "Rice cultivation", "ধান চাষ", "wheat", 1],
@@ -43,8 +52,8 @@ try {
   }
 
   await client.query(`INSERT INTO kd.site_settings (key, value) VALUES ('public_portal', $1)
-    ON CONFLICT (key) DO UPDATE SET value = kd.site_settings.value || excluded.value, updated_at = now()`,
-    [JSON.stringify({ publicProjects: true, publicUpdates: true, publicSocial: true, publicResellerStats: true, publicContact: true, publicContactEmail: "hello@khalidsdreams.com", publicContactPhone: "+880 1700 000000" })]);
+    ON CONFLICT (key) DO UPDATE SET value = excluded.value || kd.site_settings.value, updated_at = now()`,
+    [JSON.stringify({ publicProjects: true, publicUpdates: true, publicSocial: true, publicResellerStats: true, publicContact: true, publicApproach: true, publicPlanning: true, publicContactEmail: "hello@khalidsdreams.com", publicContactPhone: "+880 1700 000000" })]);
 
   if (demo) {
     const categoryIds = Object.fromEntries((await client.query("SELECT id, code FROM kd.project_categories")).rows.map((row) => [row.code, row.id]));
@@ -130,6 +139,32 @@ try {
       await client.query(`INSERT INTO kd.public_updates (project_id, title_en, title_bn, content_en, content_bn, is_public, published_at)
         SELECT $1,$2,$3,$4,$5,$6,$7 WHERE NOT EXISTS (SELECT 1 FROM kd.public_updates WHERE title_en=$2)`,
         [projectId[project], en, bn, contentEn, contentBn, isPublic, isPublic ? new Date() : null]);
+    }
+    for (const [project, title, daysAgo, kind, notes] of [
+      ["demo-rice", "Land lease & soil prep (demo)", 115, "milestone", "Sample timeline entry — replace with real milestone."],
+      ["demo-rice", "Seedling transplant complete (demo)", 85, "update", "Sample operational log for project life history."],
+      ["demo-cattle", "Routine vet checkup (demo)", 40, "inspection", "Sample inspection entry — fictional record."],
+    ]) {
+      if (projectId[project]) {
+        await client.query(
+          `INSERT INTO kd.project_activities (project_id, title, activity_date, kind, notes)
+           SELECT $1, $2, current_date - ($3 || ' days')::interval, $4, $5
+           WHERE NOT EXISTS (SELECT 1 FROM kd.project_activities WHERE project_id = $1 AND title = $2)`,
+          [projectId[project], title, String(daysAgo), kind, notes],
+        );
+      }
+    }
+    for (const [title, description, project, priority, daysAhead] of [
+      ["Demo confirm seed vendor invoice", "Sample reminder for supplier follow-up (demo).", "demo-rice", "high", 2],
+      ["Demo review partner contribution receipt", "Verify reference number before approving (demo).", "demo-cattle", "medium", 5],
+      ["Demo update Facebook page followers count", "Record manual observation date (demo).", null, "low", 9],
+    ]) {
+      await client.query(
+        `INSERT INTO kd.tasks (title, description, project_id, priority, due_date, status)
+         SELECT $1, $2, $3, $4, current_date + ($5 || ' days')::interval, 'open'
+         WHERE NOT EXISTS (SELECT 1 FROM kd.tasks WHERE title = $1)`,
+        [title, description, project ? projectId[project] : null, priority, String(daysAhead)],
+      );
     }
     await client.query(`INSERT INTO kd.audit_logs (action, entity_type, summary) SELECT 'system.demo_seed','system','Demo workspace data seeded' WHERE NOT EXISTS (SELECT 1 FROM kd.audit_logs WHERE action='system.demo_seed')`);
   }

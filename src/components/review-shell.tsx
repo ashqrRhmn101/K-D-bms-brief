@@ -29,6 +29,10 @@ export function useReview() {
   if (!context) throw new Error("Review components require ReviewShell");
   return context;
 }
+export function EnsureReviewShell({ children }: { children: ReactNode }) {
+  const context = useContext(ReviewContext);
+  return context ? <>{children}</> : <ReviewShell>{children}</ReviewShell>;
+}
 export function localNumber(value: number, language: Language) {
   return new Intl.NumberFormat(language === "bn" ? "bn-BD" : "en").format(value);
 }
@@ -220,6 +224,12 @@ export function ReviewShell({ children }: { children: ReactNode }) {
             <p className="nav-label">{t("WORKSPACE", "ওয়ার্কস্পেস")}</p>
             <Link className={`nav-link${pathname === "/planning" ? " nav-active" : ""}`} href="/planning" aria-current={pathname === "/planning" ? "page" : undefined} title={t("Overview", "এক নজরে")} onClick={() => closeMobile()}>
               <LayoutDashboard size={18} strokeWidth={1.8} aria-hidden="true" /><span className="nav-text">{t("Overview", "এক নজরে")}</span>
+            </Link>
+            <Link className="nav-link" href="/" title={t("Public portal", "পাবলিক সাইট")} onClick={() => closeMobile()}>
+              <Globe2 size={18} strokeWidth={1.8} aria-hidden="true" /><span className="nav-text">{t("Public portal", "পাবলিক সাইট")}</span>
+            </Link>
+            <Link className="nav-link" href="/admin" title={t("Admin dashboard", "অ্যাডমিন প্যানেল")} onClick={() => closeMobile()}>
+              <ShieldCheck size={18} strokeWidth={1.8} aria-hidden="true" /><span className="nav-text">{t("Admin dashboard", "অ্যাডমিন প্যানেল")}</span>
             </Link>
             <p className="nav-label planning-label">{t("PLANNING", "পরিকল্পনা")}</p>
             {documents.map((item) => {

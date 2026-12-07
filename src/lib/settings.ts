@@ -9,6 +9,8 @@ export type PublicSettings = {
   publicSocial: boolean;
   publicResellerStats: boolean;
   publicContact: boolean;
+  publicApproach: boolean;
+  publicPlanning: boolean;
   publicContactEmail: string;
   publicContactPhone: string;
   demoMode: boolean;
@@ -20,6 +22,8 @@ export const settingDefaults: PublicSettings = {
   publicSocial: true,
   publicResellerStats: true,
   publicContact: true,
+  publicApproach: true,
+  publicPlanning: true,
   publicContactEmail: "",
   publicContactPhone: "",
   demoMode: process.env.DEMO_MODE === "true",
@@ -39,12 +43,4 @@ export async function getSettings(): Promise<PublicSettings> {
 
 export async function getDemoMode() {
   return (await getSettings()).demoMode;
-}
-
-export async function publicPaths() {
-  const settings = await getSettings();
-  return [
-    settings.publicProjects ? "/projects" : null,
-    settings.publicUpdates ? "/updates" : null,
-  ].filter((path): path is string => Boolean(path));
 }
